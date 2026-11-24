@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+
+# Sky's The Limit 2026 hackathon data: licensed, must not be committed.
+# Glance does not use it, but keep the guard in case it lands here.
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
