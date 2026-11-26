@@ -4,6 +4,7 @@
  */
 import { GATES, H, MINIMAP, PHASES, PHASE_MS, RUN_MS, W, phaseIndexAt } from "./config";
 import { multiplier, type Fx, type GameState } from "./engine";
+import { getPaletteColors, type PaletteMode } from "./palette";
 
 export const COLORS = {
   bg: "#06121f",
@@ -12,8 +13,8 @@ export const COLORS = {
   sky: "#4cc2ff",
   white: "#f2f8ff",
   dim: "rgba(242, 248, 255, 0.55)",
-  threat: "#ff4d5e",
-  friendly: "#7aa8ff",
+  threat: getPaletteColors("default").threat,
+  friendly: getPaletteColors("default").friendly,
   good: "#5dffb0",
   gold: "#ffd166",
 } as const;
@@ -22,7 +23,7 @@ export const FONT = '"Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans
 const MONO = '"Cascadia Mono", "Consolas", ui-monospace, monospace';
 
 const PHASE_NAMES = ["WARM-UP", "PRESSURE", "CHAOS"];
-const PHASE_TIPS = ["", "BLUE PINGS ARE FRIENDLY - DON'T CALL THEM", "FASTER PINGS - KEEP GLANCING"];
+const PHASE_TIPS = ["", "FRIENDLY PINGS ARE SAFE - DON'T CALL THEM", "FASTER PINGS - KEEP GLANCING"];
 
 interface Floater {
   x: number;
@@ -57,6 +58,7 @@ export interface DrawOptions {
 
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
+  private colors = { threat: COLORS.threat, friendly: COLORS.friendly };
   private scale = 1;
   private floaters: Floater[] = [];
   private bursts: Burst[] = [];
@@ -69,6 +71,10 @@ export class Renderer {
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("Canvas 2D is not available");
     this.ctx = ctx;
+  }
+
+  setPalette(palette: PaletteMode): void {
+    this.colors = getPaletteColors(palette);
   }
 
   /** Match the backing store to the element's on-screen size. */
@@ -114,9 +120,9 @@ export class Renderer {
           this.floaters.push({ x: inward.x, y: inward.y, text: `CALLED +${f.points}`, color: COLORS.good, born: now, size: 34 });
           break;
         case "flanked":
-          if (f.gate !== undefined) this.gateFlash[f.gate] = { color: COLORS.threat, born: now };
+          if (f.gate !== undefined) this.gateFlash[f.gate] = { color: this.colors.threat, born: now };
           this.edgeFlash = now;
-          this.floaters.push({ x: inward.x, y: inward.y, text: `FLANKED ${f.points || ""}`, color: COLORS.threat, born: now, size: 34 });
+          this.floaters.push({ x: inward.x, y: inward.y, text: `FLANKED ${f.points || ""}`, color: this.colors.threat, born: now, size: 34 });
           break;
         case "wrong":
           if (f.gate !== undefined) this.gateFlash[f.gate] = { color: COLORS.gold, born: now };
@@ -155,8 +161,8 @@ export class Renderer {
     const edge = 1 - (now - this.edgeFlash) / 450;
     if (edge > 0) {
       const g = c.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62);
-      g.addColorStop(0, "rgba(255,77,94,0)");
-      g.addColorStop(1, `rgba(255,77,94,${0.45 * edge})`);
+      g.addColorStop(0, rgba(this.colors.threat, 0));
+      g.addColorStop(1, rgba(this.colors.threat, 0.45 * edge));
       c.fillStyle = g;
       c.fillRect(0, 0, W, H);
     }
@@ -206,12 +212,12 @@ export class Renderer {
       }
       if (hint) {
         c.globalAlpha = 0.35 + 0.45 * pulse;
-        c.fillStyle = COLORS.threat;
+        c.fillStyle = this.colors.threat;
         c.fill();
         c.globalAlpha = 1;
       }
       c.lineWidth = hint ? 4 : 2;
-      c.strokeStyle = hint ? COLORS.threat : k > 0 && flash ? flash.color : "rgba(76,194,255,0.55)";
+      c.strokeStyle = hint ? this.colors.threat : k > 0 && flash ? flash.color : "rgba(76,194,255,0.55)";
       c.stroke();
 
       c.fillStyle = hint ? COLORS.white : "rgba(242,248,255,0.7)";
@@ -228,7 +234,7 @@ export class Renderer {
         const iy = cy + (side === 0 ? -90 : -14);
         c.textAlign = side === 0 ? "center" : side > 0 ? "left" : "right";
         c.font = `700 30px ${FONT}`;
-        c.fillStyle = COLORS.threat;
+        c.fillStyle = this.colors.threat;
         c.fillText("CLICK THIS GATE!", ix, iy);
         c.font = `500 20px ${FONT}`;
         c.fillStyle = COLORS.dim;
@@ -318,7 +324,7 @@ export class Renderer {
     const lit = s.pings.filter((p) => s.t - p.bornAt < p.flashMs && (p.kind === "decoy" || p.pending));
     GATES.forEach((g, i) => {
       const ping = lit.find((p) => p.gate === i);
-      c.fillStyle = ping ? (ping.kind === "threat" ? COLORS.threat : COLORS.friendly) : "rgba(76,194,255,0.4)";
+      c.fillStyle = ping ? (ping.kind === "threat" ? this.colors.threat : this.colors.friendly) : "rgba(76,194,255,0.4)";
       c.fillRect(m.x + g.x * sx, m.y + g.y * sy, Math.max(5, g.w * sx), Math.max(5, g.h * sy));
     });
 
@@ -334,7 +340,7 @@ export class Renderer {
       const cy = clamp(m.y + (g.y + g.h / 2) * sy, m.y + 16, m.y + m.h - 16);
       const beat = 1 + 0.25 * Math.sin(now / 55);
       if (p.kind === "threat") {
-        // Red diamond: shape as well as colour, for colour-blind players.
+        // Diamond shape as well as colour, for colour-blind players.
         const r = 13 * beat;
         c.beginPath();
         c.moveTo(cx, cy - r);
@@ -342,7 +348,7 @@ export class Renderer {
         c.lineTo(cx, cy + r);
         c.lineTo(cx - r, cy);
         c.closePath();
-        c.fillStyle = COLORS.threat;
+        c.fillStyle = this.colors.threat;
         c.fill();
         c.lineWidth = 2;
         c.strokeStyle = COLORS.white;
@@ -351,7 +357,7 @@ export class Renderer {
         c.beginPath();
         c.arc(cx, cy, 10 * beat, 0, Math.PI * 2);
         c.lineWidth = 4;
-        c.strokeStyle = COLORS.friendly;
+        c.strokeStyle = this.colors.friendly;
         c.stroke();
       }
     }
@@ -451,11 +457,11 @@ export class Renderer {
     c.font = `700 34px ${FONT}`;
     c.fillStyle = COLORS.sky;
     c.fillText("1  CLICK THE TARGETS", W / 2, H / 2 + 130);
-    c.fillStyle = COLORS.threat;
-    c.fillText("2  RED DIAMOND ON THE MINIMAP = CLICK THAT GATE", W / 2, H / 2 + 180);
+    c.fillStyle = this.colors.threat;
+    c.fillText("2  THREAT DIAMOND ON THE MINIMAP = CLICK THAT GATE", W / 2, H / 2 + 180);
 
     // Point at the minimap so nobody has to hunt for it.
-    c.strokeStyle = COLORS.threat;
+    c.strokeStyle = this.colors.threat;
     c.lineWidth = 4;
     const ax = MINIMAP.x + MINIMAP.w + 30;
     const ay = MINIMAP.y + MINIMAP.h / 2;
@@ -474,6 +480,11 @@ export class Renderer {
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
+}
+
+function rgba(hex: string, alpha: number): string {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${value >> 16}, ${(value >> 8) & 0xff}, ${value & 0xff}, ${alpha})`;
 }
 
 function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

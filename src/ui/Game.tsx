@@ -6,6 +6,7 @@ import { Sound } from "../game/audio";
 import { createBot, type Bot, type BotSkill } from "../game/bot";
 import { COUNTDOWN_MS, H, RUN_MS, W } from "../game/config";
 import { click, createGame, drainFx, update, type GameState } from "../game/engine";
+import { loadPalette, savePalette, togglePalette, type PaletteMode } from "../game/palette";
 import { Renderer } from "../game/render";
 import { summarize, type RunSummary } from "../game/summary";
 
@@ -32,6 +33,7 @@ export function Game() {
   const [saved, setSaved] = useState<ScoreEntry | null>(null);
   const [scores, setScores] = useState<ScoreEntry[]>(() => loadScores(store));
   const [muted, setMuted] = useState(false);
+  const [palette, setPalette] = useState<PaletteMode>(() => loadPalette());
   const [idleLeft, setIdleLeft] = useState(0);
 
   const gameRef = useRef<GameState>(createGame(1));
@@ -200,11 +202,20 @@ export function Game() {
   }, [idleLeft, mode, name, save, toAttract]);
 
   useEffect(() => {
+    savePalette(palette);
+    rendererRef.current?.setPalette(palette);
+  }, [palette]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const m = modeRef.current;
       if (e.key === "Escape") {
         toAttract(); // staff reset, from any screen
+        return;
+      }
+      if (m !== "results" && e.key.toLowerCase() === "c") {
+        setPalette((current) => togglePalette(current));
         return;
       }
       if (m === "attract" && (e.key === "Enter" || e.key === " ")) {
@@ -235,7 +246,7 @@ export function Game() {
   const todayTop = topScores(scores, 8, today);
 
   return (
-    <div className="screen">
+    <div className="screen" data-palette={palette}>
       <div className={`stage mode-${mode}`}>
         <canvas
           ref={canvasRef}
@@ -262,13 +273,13 @@ export function Game() {
                 <li>
                   <span className="icon icon-threat" />
                   <span>
-                    Red diamond on the <b>minimap</b>? <b>Click that gate</b> on the edge.
+                    Threat diamond on the <b>minimap</b>? <b>Click that gate</b> on the edge.
                   </span>
                 </li>
                 <li>
                   <span className="icon icon-friendly" />
                   <span>
-                    Blue ring is a teammate. <b>Leave it.</b>
+                    Friendly ring is a teammate. <b>Leave it.</b>
                   </span>
                 </li>
               </ol>
@@ -392,6 +403,14 @@ export function Game() {
               onClick={() => setMuted(sound.toggleMute())}
             >
               {muted ? "SOUND OFF" : "SOUND ON"}
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => setPalette((current) => togglePalette(current))}
+              aria-pressed={palette === "high-contrast"}
+            >
+              COLOURS: {palette === "high-contrast" ? "HIGH CONTRAST" : "DEFAULT"}
             </button>
             <a
               href="?view=board"

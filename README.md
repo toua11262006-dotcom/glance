@@ -13,8 +13,8 @@ Built for Category 3 (Event Mini Game) of the Cloud9 x JetBrains "Sky's The Limi
 ## How to play
 
 1. **Click the targets** before their ring runs out. Faster hits score more.
-2. **Red diamond on the minimap?** Click the matching gate (A to F) on the edge of the arena before the window closes.
-3. **Blue ring on the minimap** is a teammate. Leave it alone; calling it costs points.
+2. **Threat diamond on the minimap?** (red by default) Click the matching gate (A to F) on the edge of the arena before the window closes.
+3. **Friendly ring on the minimap** (blue by default) is a teammate. Leave it alone; calling it costs points.
 
 That is the whole game. There is no tutorial screen: the first ping of every run also lights up the real gate, with the words "click this gate", so players learn the rule by doing it once.
 
@@ -74,6 +74,7 @@ Staff controls: add `&admin=1` to the board URL for **Export CSV** and **Clear a
 - Storage is capped at 500 runs (the best and the most recent are kept), and corrupted storage is ignored instead of crashing.
 - If the tab is hidden or the machine stalls, the game does not fast-forward.
 - Works with a mouse, a trackpad or a touch screen. Threats and friendlies differ by shape (diamond / ring) as well as colour.
+- **High-contrast colours.** Press **C** or the COLOURS button on the title screen to switch threats to orange and friendlies to purple, for players who find red and blue hard to tell apart. The choice is remembered on that machine.
 
 ## Development
 
@@ -82,7 +83,7 @@ Requirements: Node.js 20 or newer.
 ```bash
 npm install
 npm run dev        # hot-reloading dev server
-npm test           # 40 unit and simulation tests
+npm test           # 45 unit and simulation tests
 npm run build      # type-check and build to dist/
 ```
 
@@ -96,6 +97,7 @@ npm run build      # type-check and build to dist/
 | `src/game/bot.ts` | A scripted player. It powers the title-screen demo and plays full runs inside the tests. |
 | `src/game/render.ts` | Canvas 2D renderer (reads state, never changes it). |
 | `src/game/audio.ts` | Sound, synthesised with Web Audio. No audio files. |
+| `src/game/palette.ts` | Default and high-contrast colour sets, and the saved preference. |
 | `src/board/` | Leaderboard storage, CSV export and the window-to-window link. |
 | `src/ui/` | React screens: title, results, saved, and the leaderboard window. |
 

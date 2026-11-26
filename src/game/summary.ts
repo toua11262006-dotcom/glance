@@ -66,10 +66,10 @@ export function summarize(s: GameState): RunSummary {
     verdict = "Two jobs at once is hard. Shoot, glance, shoot: find the rhythm.";
   } else {
     title = "FIRST DAY";
-    verdict = "A red diamond on the minimap means: click that gate. Go again!";
+    verdict = "A threat diamond on the minimap means: click that gate. Go again!";
   }
   if (st.baited >= 2 && awarenessPct < 80) {
-    verdict += ` Blue pings are friendly: you called ${st.baited} of them.`;
+    verdict += ` Friendly pings are safe: you called ${st.baited} of them.`;
   }
 
   return {

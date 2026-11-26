@@ -473,6 +473,11 @@ button {
   border-color: var(--white);
 }
 
+.screen[data-palette="high-contrast"] {
+  --threat: #ff9f1c;
+  --friendly: #b388ff;
+}
+
 /* ---------- Second-monitor leaderboard ---------- */
 
 .board {
