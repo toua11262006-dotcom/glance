@@ -8,6 +8,8 @@ Glance is a mouse-only mini game. You click targets in the arena, like an aim tr
 
 It tests the habit that separates good players from good aimers: glancing at the minimap in the middle of a fight.
 
+**Play it now:** https://toua11262006-dotcom.github.io/glance/ (leaderboard window: [`?view=board`](https://toua11262006-dotcom.github.io/glance/?view=board))
+
 Built for Category 3 (Event Mini Game) of the Cloud9 x JetBrains "Sky's The Limit" Hackathon 2026.
 
 ## How to play
